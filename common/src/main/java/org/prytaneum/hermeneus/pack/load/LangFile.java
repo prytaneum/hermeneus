@@ -12,15 +12,20 @@ record LangFile(Map<String, String> entries) {
 
     static LangFile read(Path file) throws IOException {
         var entries = new HashMap<String, String>();
+
         if (Files.exists(file)) {
             for (String line : PackFiles.readText(file, MAX_BYTES).replace("\uFEFF", "").split("\\R")) {
                 int equals = line.indexOf('=');
-                if (equals > 0 && !line.startsWith("##")) {
-                    String value = line.substring(equals + 1).split("\t", 2)[0].strip();
-                    entries.put(line.substring(0, equals).strip(), value);
+
+                if (equals <= 0 || line.startsWith("##")) {
+                    continue;
                 }
+
+                String value = line.substring(equals + 1).split("\t", 2)[0].strip();
+                entries.put(line.substring(0, equals).strip(), value);
             }
         }
+
         return new LangFile(Map.copyOf(entries));
     }
 

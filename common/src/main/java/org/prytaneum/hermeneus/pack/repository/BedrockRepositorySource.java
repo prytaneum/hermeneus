@@ -105,6 +105,7 @@ public record BedrockRepositorySource(Path folder) implements RepositorySource {
             if (icon == null || !String.join("/", path).equals("pack.png")) {
                 return null;
             }
+
             return () -> new ByteArrayInputStream(icon);
         }
 

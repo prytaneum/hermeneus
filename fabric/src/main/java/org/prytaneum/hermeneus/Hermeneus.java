@@ -11,8 +11,9 @@ public class Hermeneus implements ModInitializer {
     @Override
     public void onInitialize() {
         CommandRegistrationCallback.EVENT.register(
-            (dispatcher, registryAccess, environment) -> HermeneusCommands.register(dispatcher));
-        ServerLifecycleEvents.SERVER_STARTING.register(
-            server -> HermeneusServer.start(server.getServerDirectory()));
+            (dispatcher, registryAccess, environment) -> HermeneusCommands.register(dispatcher)
+        );
+
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> HermeneusServer.start(server.getServerDirectory()));
     }
 }

@@ -25,12 +25,14 @@ final class ManifestParser {
 
     static Optional<BedrockPack> parse(Path source, Path root, Path file) throws IOException {
         var manifest = JsonParser.parseString(PackFiles.readText(file, MAX_MANIFEST_BYTES)).getAsJsonObject();
+
         if (!isResourcePack(manifest)) {
             return Optional.empty();
         }
 
         var header = manifest.getAsJsonObject("header");
         var lang = LangFile.read(root.resolve("texts/en_US.lang"));
+
         return Optional.of(new BedrockPack(
             source,
             lang.translate(header.get("name").getAsString()),
@@ -48,11 +50,13 @@ final class ManifestParser {
         if (!manifest.has("header") || !manifest.has("modules")) {
             return false;
         }
+
         for (JsonElement module : manifest.getAsJsonArray("modules")) {
             if ("resources".equals(module.getAsJsonObject().get("type").getAsString())) {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -60,6 +64,7 @@ final class ManifestParser {
         if (!(manifest.get("subpacks") instanceof JsonArray entries)) {
             return List.of();
         }
+
         return entries.asList().stream()
             .map(entry -> subpack(entry, lang))
             .flatMap(Optional::stream)
@@ -89,16 +94,20 @@ final class ManifestParser {
         if (!version.isJsonArray()) {
             return version.getAsString();
         }
+
         var parts = new ArrayList<String>();
         version.getAsJsonArray().forEach(part -> parts.add(part.getAsString()));
+
         return String.join(".", parts);
     }
 
     private static byte @Nullable [] icon(Path root) {
         Path icon = root.resolve("pack_icon.png");
+
         if (!Files.exists(icon)) {
             return null;
         }
+
         try {
             return PackFiles.read(icon, MAX_ICON_BYTES);
         } catch (IOException e) {

@@ -18,9 +18,11 @@ public final class InventoryCommand {
         return LiteralArgumentBuilder.<S>literal("inventory").executes(context -> {
             S source = context.getSource();
             List<BedrockPack> packs = BedrockPacks.all();
+
             if (packs.isEmpty()) {
                 feedback.accept(source, Component.literal("No Bedrock packs loaded"));
             }
+
             for (BedrockPack pack : packs) {
                 feedback.accept(source, Component.literal(pack.name() + " " + pack.version()));
                 pack.inventory().filesPerFolder().forEach((folder, count) ->

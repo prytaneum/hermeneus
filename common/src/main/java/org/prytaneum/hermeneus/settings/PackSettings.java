@@ -50,11 +50,13 @@ public final class PackSettings {
 
     public @Nullable String subpack() {
         List<BedrockPack.Subpack> subpacks = pack.subpacks();
+
         if (subpacks.isEmpty()) {
             return null;
         }
 
         String chosen = string(saved.get("subpack"));
+
         return subpacks.stream().anyMatch(subpack -> subpack.folder().equals(chosen))
             ? chosen
             : pack.defaultSubpack();
@@ -66,6 +68,7 @@ public final class PackSettings {
 
     public boolean toggle(PackSetting.Toggle setting) {
         JsonElement value = value(setting.name());
+
         return value instanceof JsonPrimitive primitive && primitive.isBoolean()
             ? value.getAsBoolean()
             : setting.defaultOn();
@@ -77,6 +80,7 @@ public final class PackSettings {
 
     public double slider(PackSetting.Slider setting) {
         JsonElement value = value(setting.name());
+
         return value instanceof JsonPrimitive primitive && primitive.isNumber()
             ? Math.clamp(value.getAsDouble(), setting.min(), setting.max())
             : setting.defaultValue();
@@ -88,6 +92,7 @@ public final class PackSettings {
 
     public String dropdown(PackSetting.Dropdown setting) {
         String chosen = string(value(setting.name()));
+
         return hasOption(setting.options(), chosen) ? chosen : setting.defaultOption();
     }
 
@@ -101,17 +106,22 @@ public final class PackSettings {
         }
 
         var selected = new LinkedHashSet<String>();
+
         for (JsonElement element : array) {
             String option = string(element);
-            if (hasOption(setting.options(), option)) {
-                selected.add(option);
+
+            if (!hasOption(setting.options(), option)) {
+                continue;
             }
+
+            selected.add(option);
         }
         return Collections.unmodifiableSet(selected);
     }
 
     public void setSelected(PackSetting.Multiselect setting, String option, boolean on) {
         var selected = new LinkedHashSet<String>(selected(setting));
+
         if (on) {
             selected.add(option);
         } else {
@@ -140,6 +150,7 @@ public final class PackSettings {
         if (!(saved.get("settings") instanceof JsonObject)) {
             saved.add("settings", new JsonObject());
         }
+
         return saved.getAsJsonObject("settings");
     }
 

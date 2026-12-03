@@ -13,6 +13,7 @@ public final class HermeneusServer {
 
     public static void start(Path gameDirectory) {
         Path packs = gameDirectory.resolve(Constants.MOD_ID).resolve("packs");
+
         try {
             Files.createDirectories(packs);
         } catch (IOException e) {

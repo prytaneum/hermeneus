@@ -11,8 +11,11 @@ public class HermeneusClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> dispatcher.register(
-            ClientCommands.literal(Constants.MOD_ID)
-                .then(InventoryCommand.create(FabricClientCommandSource::sendFeedback))));
+        ClientCommandRegistrationCallback.EVENT.register(
+            (dispatcher, buildContext) -> dispatcher.register(
+                ClientCommands.literal(Constants.MOD_ID)
+                    .then(InventoryCommand.create(FabricClientCommandSource::sendFeedback))
+            )
+        );
     }
 }

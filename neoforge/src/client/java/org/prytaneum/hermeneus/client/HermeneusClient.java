@@ -13,7 +13,9 @@ public class HermeneusClient {
 
     public HermeneusClient() {
         NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) -> event.getDispatcher().register(
-            Commands.literal(Constants.MOD_ID)
-                .then(InventoryCommand.create((source, line) -> source.sendSuccess(() -> line, false)))));
+                Commands.literal(Constants.MOD_ID)
+                    .then(InventoryCommand.create((source, line) -> source.sendSuccess(() -> line, false)))
+            )
+        );
     }
 }

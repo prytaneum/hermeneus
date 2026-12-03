@@ -13,9 +13,11 @@ final class PackFiles {
     static byte[] read(Path file, int maxBytes) throws IOException {
         try (var input = Files.newInputStream(file)) {
             byte[] content = input.readNBytes(maxBytes + 1);
+
             if (content.length > maxBytes) {
                 throw new IOException(file + " is larger than " + maxBytes + " bytes");
             }
+
             return content;
         }
     }

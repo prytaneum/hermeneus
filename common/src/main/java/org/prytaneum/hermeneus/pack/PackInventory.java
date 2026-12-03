@@ -15,6 +15,7 @@ public record PackInventory(SortedMap<String, Integer> filesPerFolder) {
         if (filesPerFolder.isEmpty()) {
             return "no folders";
         }
+
         return filesPerFolder.entrySet().stream()
             .map(entry -> entry.getKey() + " " + entry.getValue())
             .collect(Collectors.joining(", "));

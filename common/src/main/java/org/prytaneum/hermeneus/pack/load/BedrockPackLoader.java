@@ -23,6 +23,7 @@ public final class BedrockPackLoader {
         }
 
         var file = path.getFileName().toString().toLowerCase(Locale.ROOT);
+
         if (!file.endsWith(".mcpack") && !file.endsWith(".zip")) {
             return Optional.empty();
         }
@@ -38,6 +39,7 @@ public final class BedrockPackLoader {
         }
 
         Optional<Path> root = findRoot(top);
+
         if (root.isEmpty()) {
             return Optional.empty();
         }
@@ -48,6 +50,7 @@ public final class BedrockPackLoader {
         if (Files.exists(top.resolve(MANIFEST))) {
             return Optional.of(top);
         }
+
         try (Stream<Path> children = Files.list(top)) {
             return children.filter(child -> Files.exists(child.resolve(MANIFEST))).sorted().findFirst();
         }

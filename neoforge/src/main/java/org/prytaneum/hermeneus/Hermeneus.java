@@ -12,8 +12,11 @@ public class Hermeneus {
 
     public Hermeneus() {
         NeoForge.EVENT_BUS.addListener(
-            (RegisterCommandsEvent event) -> HermeneusCommands.register(event.getDispatcher()));
+            (RegisterCommandsEvent event) -> HermeneusCommands.register(event.getDispatcher())
+        );
+
         NeoForge.EVENT_BUS.addListener(
-            (ServerAboutToStartEvent event) -> HermeneusServer.start(event.getServer().getServerDirectory()));
+            (ServerAboutToStartEvent event) -> HermeneusServer.start(event.getServer().getServerDirectory())
+        );
     }
 }
