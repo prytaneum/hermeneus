@@ -13,6 +13,7 @@ public record BedrockPack(
     String version,
     List<Subpack> subpacks,
     List<PackSetting> settings,
+    PackInventory inventory,
     byte @Nullable [] icon
 ) {
 

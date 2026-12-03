@@ -52,8 +52,8 @@ public record BedrockRepositorySource(Path folder) implements RepositorySource {
                     BedrockPackLoader.load(path).ifPresent(pack -> {
                         Pack javaPack = toJavaPack(pack);
                         found.put(javaPack.getId(), pack);
-                        Constants.LOG.info("Found Bedrock pack '{}' {} with {} subpacks",
-                            pack.name(), pack.version(), pack.subpacks().size());
+                        Constants.LOG.info("Found Bedrock pack '{}' {} with {} subpacks; files: {}",
+                            pack.name(), pack.version(), pack.subpacks().size(), pack.inventory().summary());
                         result.accept(javaPack);
                     });
                 } catch (IOException | RuntimeException e) {

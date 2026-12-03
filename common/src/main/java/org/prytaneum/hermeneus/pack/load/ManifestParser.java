@@ -39,6 +39,7 @@ final class ManifestParser {
             version(header.get("version")),
             subpacks(manifest, lang),
             SettingParser.parse(manifest, lang),
+            InventoryScanner.scan(root),
             icon(root)
         ));
     }
