@@ -1,5 +1,6 @@
 package org.prytaneum.hermeneus.molang.ast;
 
+import java.util.Arrays;
 import java.util.List;
 
 public sealed interface Expression {
@@ -9,7 +10,22 @@ public sealed interface Expression {
     record Text(String value) implements Expression {
     }
 
-    record Name(String name) implements Expression {
+    record Name(String name, Scope scope, List<String> path) implements Expression {
+        public static Name of(String name) {
+            String[] segments = name.split("\\.", -1);
+            Scope scope = switch (segments[0]) {
+                case "variable" -> Scope.VARIABLE;
+                case "temp" -> Scope.TEMP;
+                case "context" -> Scope.CONTEXT;
+                default -> Scope.OTHER;
+            };
+
+            if (scope == Scope.OTHER) {
+                return new Name(name, scope, List.of());
+            }
+
+            return new Name(name, scope, List.copyOf(Arrays.asList(segments).subList(1, segments.length)));
+        }
     }
 
     record Call(String function, List<Expression> arguments) implements Expression {

@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import org.prytaneum.hermeneus.molang.ast.Expression;
 import org.prytaneum.hermeneus.molang.ast.Operator;
+import org.prytaneum.hermeneus.molang.ast.Scope;
 
 public final class MolangParser {
 
@@ -175,7 +176,7 @@ public final class MolangParser {
             case "return" -> new Expression.Return(expression());
             default -> accept("(")
                 ? new Expression.Call(expandAlias(word), arguments())
-                : new Expression.Name(expandAlias(word));
+                : Expression.Name.of(expandAlias(word));
         };
     }
 
@@ -253,7 +254,8 @@ public final class MolangParser {
 
     private static boolean isAssignable(Expression target) {
         return switch (target) {
-            case Expression.Name(String name) -> name.startsWith("variable.") || name.startsWith("temp.");
+            case Expression.Name name ->
+                (name.scope() == Scope.VARIABLE || name.scope() == Scope.TEMP) && !name.path().isEmpty();
             case Expression.Arrow(Expression entity, Expression body) -> isAssignable(body);
             default -> false;
         };

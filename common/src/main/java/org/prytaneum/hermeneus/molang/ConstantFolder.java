@@ -48,7 +48,7 @@ public final class ConstantFolder {
             return new Expression.Ternary(condition, fold(then), fold(otherwise));
         }
 
-        return fold(Interpreter.evaluate(condition, NOTHING).asBoolean() ? then : otherwise);
+        return fold(Interpreter.evaluateNumber(condition, NOTHING) != 0 ? then : otherwise);
     }
 
     private static Expression evaluateIfLiteral(Expression operation) {

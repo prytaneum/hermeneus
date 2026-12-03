@@ -1,6 +1,7 @@
 package org.prytaneum.hermeneus.molang.runtime;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
@@ -11,38 +12,32 @@ public final class Struct implements Value {
 
     private final Map<String, Value> members = new HashMap<>();
 
-    public @Nullable Value get(String path) {
+    public @Nullable Value get(List<String> path) {
         Value current = this;
-        int start = 0;
 
-        while (current instanceof Struct struct) {
-            int dot = path.indexOf('.', start);
-            current = struct.members.get(dot < 0 ? path.substring(start) : path.substring(start, dot));
-
-            if (dot < 0) {
-                return current;
+        for (String member : path) {
+            if (!(current instanceof Struct struct)) {
+                return null;
             }
 
-            start = dot + 1;
+            current = struct.members.get(member);
         }
 
-        return null;
+        return current;
     }
 
-    public void set(String path, Value value) {
+    public void set(List<String> path, Value value) {
         Struct struct = this;
-        int start = 0;
-        int dot;
+        int last = path.size() - 1;
 
-        while ((dot = path.indexOf('.', start)) >= 0) {
-            String member = path.substring(start, dot);
+        for (int i = 0; i < last; i++) {
+            String member = path.get(i);
             Struct child = struct.members.get(member) instanceof Struct existing ? existing : new Struct();
             struct.members.put(member, child);
             struct = child;
-            start = dot + 1;
         }
 
-        struct.members.put(path.substring(start), value instanceof Struct other ? other.copy(new int[1]) : value);
+        struct.members.put(path.get(last), value instanceof Struct other ? other.copy(new int[1]) : value);
     }
 
     private Struct copy(int[] copied) {

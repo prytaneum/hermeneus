@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 public final class Easing {
 
+    private static final String PREFIX = "math.ease_";
     private static final double BACK = 1.70158;
     private static final double BACK_IN_OUT = BACK * 1.525;
     private static final double ELASTIC = 2 * Math.PI / 3;
@@ -38,16 +39,16 @@ public final class Easing {
         var curves = new HashMap<String, DoubleUnaryOperator>();
 
         ins.forEach((kind, in) -> {
-            curves.put("in_" + kind, in);
-            curves.put("out_" + kind, t -> 1 - in.applyAsDouble(1 - t));
-            curves.put("in_out_" + kind, t -> t < 0.5
+            curves.put(PREFIX + "in_" + kind, in);
+            curves.put(PREFIX + "out_" + kind, t -> 1 - in.applyAsDouble(1 - t));
+            curves.put(PREFIX + "in_out_" + kind, t -> t < 0.5
                 ? in.applyAsDouble(2 * t) / 2
                 : 1 - in.applyAsDouble(2 - 2 * t) / 2);
         });
 
-        curves.put("out_bounce", Easing::bounceOut);
-        curves.put("in_out_back", Easing::backInOut);
-        curves.put("in_out_elastic", Easing::elasticInOut);
+        curves.put(PREFIX + "out_bounce", Easing::bounceOut);
+        curves.put(PREFIX + "in_out_back", Easing::backInOut);
+        curves.put(PREFIX + "in_out_elastic", Easing::elasticInOut);
 
         return Map.copyOf(curves);
     }

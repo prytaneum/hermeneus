@@ -5,13 +5,14 @@ import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 import org.prytaneum.hermeneus.molang.ast.Expression;
+import org.prytaneum.hermeneus.molang.ast.Scope;
 
 public final class Interpreter {
 
     private static final int MAX_LOOP_COUNT = 1024;
     private static final int MAX_ITERATIONS = 1 << 16;
 
-    private final Struct temps = new Struct();
+    private @Nullable Struct temps;
     private Flow flow = Flow.NORMAL;
     private Value returned = Value.ZERO;
     private int iterations;
@@ -27,18 +28,24 @@ public final class Interpreter {
         return interpreter.flow == Flow.RETURN ? interpreter.returned : result;
     }
 
+    public static double evaluateNumber(Expression expression, Environment environment) {
+        var interpreter = new Interpreter(environment);
+        double result = interpreter.number(expression);
+        return interpreter.flow == Flow.RETURN ? interpreter.returned.asNumber() : result;
+    }
+
     private Value eval(Expression expression) {
         return switch (expression) {
             case Expression.Constant(double value) -> Value.of(value);
             case Expression.Text(String value) -> new Value.Text(value);
-            case Expression.Name(String name) -> orZero(read(name));
+            case Expression.Name name -> orZero(read(name));
             case Expression.Call call -> call(call);
-            case Expression.Index(Expression array, Expression index) -> index(eval(array), eval(index));
-            case Expression.Not(Expression operand) -> Value.of(!eval(operand).asBoolean());
-            case Expression.Negate(Expression operand) -> Value.of(-eval(operand).asNumber());
+            case Expression.Index(Expression array, Expression index) -> index(eval(array), number(index));
+            case Expression.Not(Expression operand) -> Value.of(number(operand) == 0);
+            case Expression.Negate(Expression operand) -> Value.of(-number(operand));
             case Expression.Binary binary -> binary(binary);
             case Expression.Ternary(Expression condition, Expression then, Expression otherwise) ->
-                eval(eval(condition).asBoolean() ? then : otherwise);
+                eval(number(condition) != 0 ? then : otherwise);
             case Expression.Assign(Expression target, Expression value) -> assign(target, eval(value));
             case Expression.Arrow arrow -> orZero(through(arrow, this::eval));
             case Expression.Block(List<Expression> statements) -> block(statements);
@@ -49,35 +56,53 @@ public final class Interpreter {
     }
 
     private Value binary(Expression.Binary binary) {
+        return switch (binary.operator()) {
+            case COALESCE -> coalesce(binary);
+            case ADD, SUBTRACT, MULTIPLY, DIVIDE -> Value.of(number(binary));
+            default -> Value.of(number(binary) != 0);
+        };
+    }
+
+    private Value coalesce(Expression.Binary binary) {
+        Value value = resolve(binary.left());
+        return value != null ? value : eval(binary.right());
+    }
+
+    private double number(Expression expression) {
+        return switch (expression) {
+            case Expression.Constant(double value) -> value;
+            case Expression.Negate(Expression operand) -> -number(operand);
+            case Expression.Not(Expression operand) -> number(operand) == 0 ? 1 : 0;
+            case Expression.Binary binary -> number(binary);
+            case Expression.Ternary(Expression condition, Expression then, Expression otherwise) ->
+                number(number(condition) != 0 ? then : otherwise);
+            default -> eval(expression).asNumber();
+        };
+    }
+
+    private double number(Expression.Binary binary) {
         Expression left = binary.left();
         Expression right = binary.right();
 
         return switch (binary.operator()) {
-            case COALESCE -> {
-                Value value = resolve(left);
-                yield value != null ? value : eval(right);
-            }
-            case OR -> Value.of(eval(left).asBoolean() || eval(right).asBoolean());
-            case AND -> Value.of(eval(left).asBoolean() && eval(right).asBoolean());
-            case EQUAL -> Value.of(equal(eval(left), eval(right)));
-            case NOT_EQUAL -> Value.of(!equal(eval(left), eval(right)));
-            case LESS -> Value.of(number(left) < number(right));
-            case LESS_OR_EQUAL -> Value.of(number(left) <= number(right));
-            case GREATER -> Value.of(number(left) > number(right));
-            case GREATER_OR_EQUAL -> Value.of(number(left) >= number(right));
-            case ADD -> Value.of(number(left) + number(right));
-            case SUBTRACT -> Value.of(number(left) - number(right));
-            case MULTIPLY -> Value.of(number(left) * number(right));
+            case COALESCE -> coalesce(binary).asNumber();
+            case OR -> number(left) != 0 || number(right) != 0 ? 1 : 0;
+            case AND -> number(left) != 0 && number(right) != 0 ? 1 : 0;
+            case EQUAL -> equal(eval(left), eval(right)) ? 1 : 0;
+            case NOT_EQUAL -> equal(eval(left), eval(right)) ? 0 : 1;
+            case LESS -> number(left) < number(right) ? 1 : 0;
+            case LESS_OR_EQUAL -> number(left) <= number(right) ? 1 : 0;
+            case GREATER -> number(left) > number(right) ? 1 : 0;
+            case GREATER_OR_EQUAL -> number(left) >= number(right) ? 1 : 0;
+            case ADD -> number(left) + number(right);
+            case SUBTRACT -> number(left) - number(right);
+            case MULTIPLY -> number(left) * number(right);
             case DIVIDE -> divide(number(left), number(right));
         };
     }
 
-    private double number(Expression expression) {
-        return eval(expression).asNumber();
-    }
-
-    private static Value divide(double dividend, double divisor) {
-        return divisor == 0 ? Value.ZERO : Value.of(dividend / divisor);
+    private static double divide(double dividend, double divisor) {
+        return divisor == 0 ? 0 : dividend / divisor;
     }
 
     private static boolean equal(Value left, Value right) {
@@ -88,8 +113,8 @@ public final class Interpreter {
         return left.equals(right);
     }
 
-    private static Value index(Value array, Value index) {
-        return array instanceof Value.Array elements ? elements.get(index.asNumber()) : Value.ZERO;
+    private static Value index(Value array, double index) {
+        return array instanceof Value.Array elements ? elements.get(index) : Value.ZERO;
     }
 
     private Value call(Expression.Call call) {
@@ -100,13 +125,26 @@ public final class Interpreter {
             case "for_each" -> arguments.size() == 3
                 ? forEach(arguments.get(0), arguments.get(1), arguments.get(2))
                 : Value.ZERO;
-            default ->
-                orZero(environment.bindings().resolve(call.function(), arguments.stream().map(this::eval).toList()));
+            default -> orZero(environment.bindings().resolve(call.function(), evaluateAll(arguments)));
         };
     }
 
+    private List<Value> evaluateAll(List<Expression> expressions) {
+        if (expressions.isEmpty()) {
+            return List.of();
+        }
+
+        var values = new Value[expressions.size()];
+
+        for (int i = 0; i < values.length; i++) {
+            values[i] = eval(expressions.get(i));
+        }
+
+        return List.of(values);
+    }
+
     private Value loop(Expression count, Expression body) {
-        int times = (int) Math.min(eval(count).asNumber(), MAX_LOOP_COUNT);
+        int times = (int) Math.min(number(count), MAX_LOOP_COUNT);
 
         for (int i = 0; i < times; i++) {
             if (!iterate(body)) {
@@ -118,7 +156,7 @@ public final class Interpreter {
     }
 
     private Value forEach(Expression variable, Expression array, Expression body) {
-        if (!(variable instanceof Expression.Name(String name)) || writableScope(name) == null
+        if (!(variable instanceof Expression.Name name) || !writable(name)
             || !(eval(array) instanceof Value.Array(List<Value> elements))) {
             return Value.ZERO;
         }
@@ -180,7 +218,7 @@ public final class Interpreter {
 
     private Value assign(Expression target, Value value) {
         return switch (target) {
-            case Expression.Name(String name) -> write(name, value);
+            case Expression.Name name -> write(name, value);
             case Expression.Arrow arrow -> {
                 through(arrow, body -> assign(body, value));
                 yield value;
@@ -191,7 +229,7 @@ public final class Interpreter {
 
     private @Nullable Value resolve(Expression expression) {
         return switch (expression) {
-            case Expression.Name(String name) -> read(name);
+            case Expression.Name name -> read(name);
             case Expression.Arrow arrow -> through(arrow, this::resolve);
             default -> eval(expression);
         };
@@ -210,45 +248,39 @@ public final class Interpreter {
         return result;
     }
 
-    private @Nullable Value read(String name) {
-        int dot = name.indexOf('.');
-        Struct scope = scope(dot < 0 ? name : name.substring(0, dot));
-
-        if (scope == null) {
-            return environment.bindings().resolve(name, List.of());
-        }
-
-        return dot < 0 ? scope : scope.get(name.substring(dot + 1));
+    private @Nullable Value read(Expression.Name name) {
+        return switch (name.scope()) {
+            case VARIABLE -> read(environment.variables(), name.path());
+            case CONTEXT -> read(environment.context(), name.path());
+            case TEMP -> name.path().isEmpty() ? temps() : temps == null ? null : temps.get(name.path());
+            case OTHER -> environment.bindings().resolve(name.name(), List.of());
+        };
     }
 
-    private Value write(String name, Value value) {
-        Struct scope = writableScope(name);
+    private static @Nullable Value read(Struct scope, List<String> path) {
+        return path.isEmpty() ? scope : scope.get(path);
+    }
 
-        if (scope == null) {
-            throw new IllegalArgumentException("Can't assign to " + name);
+    private Value write(Expression.Name name, Value value) {
+        if (!writable(name)) {
+            throw new IllegalArgumentException("Can't assign to " + name.name());
         }
 
-        scope.set(name.substring(name.indexOf('.') + 1), value);
+        Struct scope = name.scope() == Scope.VARIABLE ? environment.variables() : temps();
+        scope.set(name.path(), value);
         return value;
     }
 
-    private @Nullable Struct writableScope(String name) {
-        int dot = name.indexOf('.');
-
-        if (dot < 0 || name.startsWith("context.")) {
-            return null;
-        }
-
-        return scope(name.substring(0, dot));
+    private static boolean writable(Expression.Name name) {
+        return (name.scope() == Scope.VARIABLE || name.scope() == Scope.TEMP) && !name.path().isEmpty();
     }
 
-    private @Nullable Struct scope(String scope) {
-        return switch (scope) {
-            case "variable" -> environment.variables();
-            case "temp" -> temps;
-            case "context" -> environment.context();
-            default -> null;
-        };
+    private Struct temps() {
+        if (temps == null) {
+            temps = new Struct();
+        }
+
+        return temps;
     }
 
     private static Value orZero(@Nullable Value value) {

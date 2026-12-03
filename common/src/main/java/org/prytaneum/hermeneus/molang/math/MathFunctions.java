@@ -14,7 +14,6 @@ import org.prytaneum.hermeneus.molang.runtime.Value;
 public final class MathFunctions implements Bindings {
 
     private static final String PREFIX = "math.";
-    private static final String EASE_PREFIX = "ease_";
     private static final int MAX_DICE = 1024;
 
     private final RandomGenerator random;
@@ -26,68 +25,62 @@ public final class MathFunctions implements Bindings {
 
     @Override
     public @Nullable Value resolve(String name, List<Value> arguments) {
-        if (!name.startsWith(PREFIX)) {
-            return null;
-        }
-
-        String function = name.substring(PREFIX.length());
         double a = argument(arguments, 0);
         double b = argument(arguments, 1);
         double c = argument(arguments, 2);
-        Double result = function.startsWith(EASE_PREFIX) ? ease(function.substring(EASE_PREFIX.length()), a, b, c)
-            : evaluate(function, a, b, c);
+        Value result = evaluate(name, a, b, c);
 
         if (result == null) {
-            if (unknown.add(name)) {
+            if (name.startsWith(PREFIX) && unknown.add(name)) {
                 Constants.LOG.warn("Unknown Molang function {}", name);
             }
 
             return null;
         }
 
-        return Value.of(result);
+        return result;
     }
 
-    private @Nullable Double evaluate(String function, double a, double b, double c) {
-        return switch (function) {
-            case "pi" -> Math.PI;
-            case "abs" -> Math.abs(a);
-            case "ceil" -> Math.ceil(a);
-            case "floor" -> Math.floor(a);
-            case "sqrt" -> Math.sqrt(a);
-            case "exp" -> Math.exp(a);
-            case "ln" -> Math.log(a);
-            case "pow" -> Math.pow(a, b);
-            case "round" -> (double) Math.round(a);
-            case "trunc" -> a < 0 ? Math.ceil(a) : Math.floor(a);
-            case "sin" -> Math.sin(Math.toRadians(a));
-            case "cos" -> Math.cos(Math.toRadians(a));
-            case "asin" -> Math.toDegrees(Math.asin(a));
-            case "acos" -> Math.toDegrees(Math.acos(a));
-            case "atan" -> Math.toDegrees(Math.atan(a));
-            case "atan2" -> Math.toDegrees(Math.atan2(a, b));
-            case "min" -> Math.min(a, b);
-            case "max" -> Math.max(a, b);
-            case "clamp" -> Math.min(Math.max(a, b), c);
-            case "mod" -> b == 0 ? 0 : a % b;
-            case "sign" -> a > 0 ? 1.0 : -1.0;
-            case "copy_sign" -> Math.copySign(a, b);
-            case "lerp" -> a + (b - a) * c;
-            case "inverse_lerp" -> a == b ? 0 : (c - a) / (b - a);
-            case "min_angle" -> minAngle(a);
-            case "lerprotate" -> a + minAngle(b - a) * c;
-            case "hermite_blend" -> 3 * a * a - 2 * a * a * a;
-            case "random" -> random(a, b);
-            case "random_integer" -> randomInteger(a, b);
-            case "die_roll" -> dice(a, b, c, false);
-            case "die_roll_integer" -> dice(a, b, c, true);
-            default -> null;
+    private @Nullable Value evaluate(String name, double a, double b, double c) {
+        return switch (name) {
+            case "math.pi" -> Value.of(Math.PI);
+            case "math.abs" -> Value.of(Math.abs(a));
+            case "math.ceil" -> Value.of(Math.ceil(a));
+            case "math.floor" -> Value.of(Math.floor(a));
+            case "math.sqrt" -> Value.of(Math.sqrt(a));
+            case "math.exp" -> Value.of(Math.exp(a));
+            case "math.ln" -> Value.of(Math.log(a));
+            case "math.pow" -> Value.of(Math.pow(a, b));
+            case "math.round" -> Value.of((double) Math.round(a));
+            case "math.trunc" -> Value.of(a < 0 ? Math.ceil(a) : Math.floor(a));
+            case "math.sin" -> Value.of(Math.sin(Math.toRadians(a)));
+            case "math.cos" -> Value.of(Math.cos(Math.toRadians(a)));
+            case "math.asin" -> Value.of(Math.toDegrees(Math.asin(a)));
+            case "math.acos" -> Value.of(Math.toDegrees(Math.acos(a)));
+            case "math.atan" -> Value.of(Math.toDegrees(Math.atan(a)));
+            case "math.atan2" -> Value.of(Math.toDegrees(Math.atan2(a, b)));
+            case "math.min" -> Value.of(Math.min(a, b));
+            case "math.max" -> Value.of(Math.max(a, b));
+            case "math.clamp" -> Value.of(Math.min(Math.max(a, b), c));
+            case "math.mod" -> Value.of(b == 0 ? 0 : a % b);
+            case "math.sign" -> Value.of(a > 0 ? 1.0 : -1.0);
+            case "math.copy_sign" -> Value.of(Math.copySign(a, b));
+            case "math.lerp" -> Value.of(a + (b - a) * c);
+            case "math.inverse_lerp" -> Value.of(a == b ? 0 : (c - a) / (b - a));
+            case "math.min_angle" -> Value.of(minAngle(a));
+            case "math.lerprotate" -> Value.of(a + minAngle(b - a) * c);
+            case "math.hermite_blend" -> Value.of(3 * a * a - 2 * a * a * a);
+            case "math.random" -> Value.of(random(a, b));
+            case "math.random_integer" -> Value.of(randomInteger(a, b));
+            case "math.die_roll" -> Value.of(dice(a, b, c, false));
+            case "math.die_roll_integer" -> Value.of(dice(a, b, c, true));
+            default -> ease(name, a, b, c);
         };
     }
 
-    private static @Nullable Double ease(String curve, double start, double end, double t) {
-        DoubleUnaryOperator easing = Easing.find(curve);
-        return easing == null ? null : start + (end - start) * easing.applyAsDouble(t);
+    private static @Nullable Value ease(String name, double start, double end, double t) {
+        DoubleUnaryOperator easing = Easing.find(name);
+        return easing == null ? null : Value.of(start + (end - start) * easing.applyAsDouble(t));
     }
 
     private static double argument(List<Value> arguments, int index) {

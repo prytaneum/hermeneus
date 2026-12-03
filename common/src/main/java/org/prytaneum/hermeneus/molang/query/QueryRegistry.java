@@ -1,5 +1,6 @@
 package org.prytaneum.hermeneus.molang.query;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,21 +16,20 @@ public final class QueryRegistry<C> {
     private final Set<String> reported = ConcurrentHashMap.newKeySet();
 
     public QueryRegistry(Map<String, Query<C>> queries) {
-        this.queries = Map.copyOf(queries);
+        var prefixed = new HashMap<String, Query<C>>();
+        queries.forEach((name, query) -> prefixed.put(PREFIX + name, query));
+
+        this.queries = Map.copyOf(prefixed);
     }
 
     public Bindings bind(C context) {
         return (name, arguments) -> {
-            if (!name.startsWith(PREFIX)) {
-                return null;
-            }
-
-            String queryName = name.substring(PREFIX.length());
-            Query<C> query = queries.get(queryName);
+            Query<C> query = queries.get(name);
 
             if (query == null) {
-                if (reported.add(queryName)) {
-                    Constants.LOG.info("Molang query {} is not implemented; it evaluates to 0", queryName);
+                if (name.startsWith(PREFIX) && reported.add(name.substring(PREFIX.length()))) {
+                    Constants.LOG.info("Molang query {} is not implemented; it evaluates to 0",
+                        name.substring(PREFIX.length()));
                 }
 
                 return null;
