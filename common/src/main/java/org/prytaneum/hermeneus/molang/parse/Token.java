@@ -1,4 +1,4 @@
-package org.prytaneum.hermeneus.molang;
+package org.prytaneum.hermeneus.molang.parse;
 
 record Token(Type type, String text, int position) {
 

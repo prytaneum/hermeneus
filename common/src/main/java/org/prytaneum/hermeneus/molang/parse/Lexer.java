@@ -1,5 +1,5 @@
 // Token set adapted from mocha (MIT), see META-INF/LICENSE-mocha.txt.
-package org.prytaneum.hermeneus.molang;
+package org.prytaneum.hermeneus.molang.parse;
 
 import java.util.ArrayList;
 import java.util.Arrays;

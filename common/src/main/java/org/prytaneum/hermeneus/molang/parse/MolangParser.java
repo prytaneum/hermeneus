@@ -1,4 +1,4 @@
-package org.prytaneum.hermeneus.molang;
+package org.prytaneum.hermeneus.molang.parse;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -6,6 +6,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+
+import org.prytaneum.hermeneus.molang.ast.Expression;
+import org.prytaneum.hermeneus.molang.ast.Operator;
 
 public final class MolangParser {
 
@@ -87,7 +90,7 @@ public final class MolangParser {
         Expression left = unary();
 
         while (true) {
-            Optional<Expression.Operator> operator = operator(peek())
+            Optional<Operator> operator = operator(peek())
                 .filter(candidate -> candidate.precedence() > minimum);
 
             if (operator.isEmpty()) {
@@ -238,12 +241,12 @@ public final class MolangParser {
         return new IllegalArgumentException(message + ", found " + found + " at " + token.position());
     }
 
-    private static Optional<Expression.Operator> operator(Token token) {
+    private static Optional<Operator> operator(Token token) {
         if (token.type() != Token.Type.SYMBOL) {
             return Optional.empty();
         }
 
-        return Arrays.stream(Expression.Operator.values())
+        return Arrays.stream(Operator.values())
             .filter(operator -> operator.symbol().equals(token.text()))
             .findFirst();
     }
