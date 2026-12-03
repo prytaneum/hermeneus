@@ -25,12 +25,13 @@ public final class VanillaBase {
         return Optional.of(folder(gameDirectory).resolve(release.version())).filter(Files::isDirectory);
     }
 
-    public static void install(Path gameDirectory, VanillaRelease release, Proxy proxy) {
+    /** Returns true only when a new copy was installed. */
+    public static boolean install(Path gameDirectory, VanillaRelease release, Proxy proxy) {
         Optional<Path> existing = installed(gameDirectory, release);
 
         if (existing.isPresent()) {
             Constants.LOG.info("Bedrock vanilla base {} is already installed at {}", release.version(), existing.get());
-            return;
+            return false;
         }
 
         Path folder = folder(gameDirectory);
@@ -49,7 +50,8 @@ public final class VanillaBase {
                 release.version(), files, target
             );
 
-            Files.delete(archive);
+            deleteArchive(archive);
+            return true;
         } catch (IOException | RuntimeException e) {
             Constants.LOG.warn(
                 "Failed to install Bedrock vanilla base {} from {}, will retry at the next start",
@@ -57,6 +59,15 @@ public final class VanillaBase {
                 release.archive(),
                 e
             );
+            return false;
+        }
+    }
+
+    private static void deleteArchive(Path archive) {
+        try {
+            Files.delete(archive);
+        } catch (IOException e) {
+            Constants.LOG.warn("Could not delete the downloaded archive {}", archive, e);
         }
     }
 
