@@ -19,7 +19,10 @@ public final class ClientStartup {
 
         Util.nonCriticalIoPool().execute(() -> {
             VanillaRelease release = VanillaRelease.pinned();
-            VanillaBase.install(gameDirectory, release, proxy);
+
+            if (VanillaBase.install(gameDirectory, release, proxy)) {
+                minecraft.execute(minecraft::reloadResourcePacks);
+            }
         });
     }
 }
