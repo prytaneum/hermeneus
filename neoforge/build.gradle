@@ -3,9 +3,23 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+sourceSets {
+    client {
+        compileClasspath += main.output
+        runtimeClasspath += main.output
+    }
+}
+
+configurations {
+    clientCompileOnly.extendsFrom(compileOnly)
+    clientImplementation.extendsFrom(implementation)
+    clientRuntimeOnly.extendsFrom(runtimeOnly)
+    clientAnnotationProcessor.extendsFrom(annotationProcessor)
+}
+
 neoForge {
     version = neoforge_version
-    // Automatically enable neoforge AccessTransformers if the file exists
+    addModdingDependenciesTo(sourceSets.client)
     def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
     if (at.exists()) {
         accessTransformers.from(at.absolutePath)
@@ -13,10 +27,11 @@ neoForge {
     runs {
         configureEach {
             systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
-            ideName = "NeoForge ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
+            ideName = "NeoForge ${it.name.capitalize()} (${project.path})"
         }
         client {
             client()
+            sourceSet = sourceSets.client
             gameDirectory = file('runs/client')
         }
         server {
@@ -27,11 +42,11 @@ neoForge {
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
+            sourceSet sourceSets.client
         }
     }
 }
 
-// Implement mcgradleconventions loader attribute
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
 ['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
     configurations.named(variant) {
@@ -48,4 +63,16 @@ sourceSets.configureEach {
             }
         }
     }
+}
+
+dependencies {
+    clientImplementation("dev.isxander:yet-another-config-lib:${yacl_version}-neoforge")
+}
+
+tasks.named('jar', Jar) {
+    from(sourceSets.client.output)
+}
+
+tasks.named('sourcesJar', Jar) {
+    from(sourceSets.client.allSource)
 }

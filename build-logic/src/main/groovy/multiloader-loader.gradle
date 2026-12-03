@@ -9,6 +9,9 @@ configurations {
     commonResources {
         canBeResolved = true
     }
+    commonClientJava {
+        canBeResolved = true
+    }
 }
 
 dependencies {
@@ -20,6 +23,7 @@ dependencies {
     }
     commonJava(project(path: ':common', configuration: 'commonJava'))
     commonResources(project(path: ':common', configuration: 'commonResources'))
+    commonClientJava(project(path: ':common', configuration: 'commonClientJava'))
 }
 
 tasks.named('compileJava', JavaCompile) {
@@ -37,7 +41,16 @@ tasks.named('javadoc', Javadoc).configure {
     source(configurations.commonJava)
 }
 
+afterEvaluate {
+    tasks.named('compileClientJava', JavaCompile) {
+        dependsOn(configurations.commonClientJava)
+        source(configurations.commonClientJava)
+    }
+}
+
 tasks.named('sourcesJar', Jar) {
+    dependsOn(configurations.commonClientJava)
+    from(configurations.commonClientJava)
     dependsOn(configurations.commonJava)
     from(configurations.commonJava)
     dependsOn(configurations.commonResources)
