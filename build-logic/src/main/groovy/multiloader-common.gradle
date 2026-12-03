@@ -67,14 +67,16 @@ processResources {
             'neoforge_loader_version_range': neoforge_loader_version_range,
             'credits'                      : credits,
             'java_version'                 : java_version,
-            'yacl_version'                 : yacl_version
+            'yacl_version'                 : yacl_version,
+            'bedrock_samples_version'      : bedrock_samples_version,
+            'bedrock_samples_sha256'       : bedrock_samples_sha256
     ]
 
     var jsonExpandProps = expandProps.collectEntries {
         key, value -> [(key): value instanceof String ? value.replace('\n', '\\\\n') : value]
     }
 
-    filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml']) {
+    filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml', '*.vanilla.properties']) {
         expand expandProps
     }
 
