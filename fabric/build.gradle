@@ -21,6 +21,11 @@ loom {
             generateRunConfig = true
             runDirectory = file('runs/client')
         }
+        clientDebug {
+            inherit client
+            displayName = 'Fabric Client (Debug)'
+            property("${mod_id}.debug", 'true')
+        }
         server {
             server()
             displayName = 'Fabric Server'

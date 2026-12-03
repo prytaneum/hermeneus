@@ -34,6 +34,13 @@ neoForge {
             sourceSet = sourceSets.client
             gameDirectory = file('runs/client')
         }
+        clientDebug {
+            client()
+            sourceSet = sourceSets.client
+            gameDirectory = file('runs/client')
+            ideName = "NeoForge Client Debug (${project.path})"
+            systemProperty("${mod_id}.debug", 'true')
+        }
         server {
             server()
             gameDirectory = file('runs/server')
