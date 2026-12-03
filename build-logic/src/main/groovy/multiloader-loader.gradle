@@ -42,6 +42,10 @@ tasks.named('javadoc', Javadoc).configure {
 }
 
 afterEvaluate {
+    // IDEs only resolve common's client classes from loader code through a declared dependency.
+    def commonClient = project(':common').sourceSets.client.output
+    dependencies.add('clientCompileOnly', commonClient)
+
     tasks.named('compileClientJava', JavaCompile) {
         dependsOn(configurations.commonClientJava)
         source(configurations.commonClientJava)
