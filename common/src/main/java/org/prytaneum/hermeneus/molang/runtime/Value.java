@@ -2,7 +2,7 @@ package org.prytaneum.hermeneus.molang.runtime;
 
 import java.util.List;
 
-public sealed interface Value permits Value.Number, Value.Text, Value.Array, Struct {
+public sealed interface Value permits Value.Number, Value.Text, Value.Array, Value.Entity, Struct {
 
     Number ZERO = new Number(0);
     Number ONE = new Number(1);
@@ -27,6 +27,9 @@ public sealed interface Value permits Value.Number, Value.Text, Value.Array, Str
     }
 
     record Text(String value) implements Value {
+    }
+
+    record Entity(Environment environment) implements Value {
     }
 
     record Array(List<Value> elements) implements Value {

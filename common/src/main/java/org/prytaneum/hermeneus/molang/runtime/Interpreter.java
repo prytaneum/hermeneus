@@ -1,6 +1,7 @@
 package org.prytaneum.hermeneus.molang.runtime;
 
 import java.util.List;
+import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 import org.prytaneum.hermeneus.molang.ast.Expression;
@@ -10,11 +11,11 @@ public final class Interpreter {
     private static final int MAX_LOOP_COUNT = 1024;
     private static final int MAX_ITERATIONS = 1 << 16;
 
-    private final Environment environment;
     private final Struct temps = new Struct();
     private Flow flow = Flow.NORMAL;
     private Value returned = Value.ZERO;
     private int iterations;
+    private Environment environment;
 
     private Interpreter(Environment environment) {
         this.environment = environment;
@@ -39,7 +40,7 @@ public final class Interpreter {
             case Expression.Ternary(Expression condition, Expression then, Expression otherwise) ->
                 eval(eval(condition).asBoolean() ? then : otherwise);
             case Expression.Assign(Expression target, Expression value) -> assign(target, eval(value));
-            case Expression.Arrow arrow -> throw arrowUnsupported();
+            case Expression.Arrow arrow -> orZero(through(arrow, this::eval));
             case Expression.Block(List<Expression> statements) -> block(statements);
             case Expression.Return(Expression value) -> signalReturn(eval(value));
             case Expression.Break() -> signal(Flow.BREAK);
@@ -99,7 +100,8 @@ public final class Interpreter {
             case "for_each" -> arguments.size() == 3
                 ? forEach(arguments.get(0), arguments.get(1), arguments.get(2))
                 : Value.ZERO;
-            default -> orZero(environment.bindings().resolve(call.function(), arguments.stream().map(this::eval).toList()));
+            default ->
+                orZero(environment.bindings().resolve(call.function(), arguments.stream().map(this::eval).toList()));
         };
     }
 
@@ -179,13 +181,33 @@ public final class Interpreter {
     private Value assign(Expression target, Value value) {
         return switch (target) {
             case Expression.Name(String name) -> write(name, value);
-            case Expression.Arrow arrow -> throw arrowUnsupported();
+            case Expression.Arrow arrow -> {
+                through(arrow, body -> assign(body, value));
+                yield value;
+            }
             default -> throw new IllegalArgumentException("Can't assign to " + target);
         };
     }
 
     private @Nullable Value resolve(Expression expression) {
-        return expression instanceof Expression.Name(String name) ? read(name) : eval(expression);
+        return switch (expression) {
+            case Expression.Name(String name) -> read(name);
+            case Expression.Arrow arrow -> through(arrow, this::resolve);
+            default -> eval(expression);
+        };
+    }
+
+    private @Nullable Value through(Expression.Arrow arrow, Function<Expression, @Nullable Value> action) {
+        if (!(eval(arrow.entity()) instanceof Value.Entity(Environment target))) {
+            return null;
+        }
+
+        Environment outer = environment;
+        environment = target;
+        Value result = action.apply(arrow.body());
+        environment = outer;
+
+        return result;
     }
 
     private @Nullable Value read(String name) {
@@ -231,10 +253,6 @@ public final class Interpreter {
 
     private static Value orZero(@Nullable Value value) {
         return value != null ? value : Value.ZERO;
-    }
-
-    private static UnsupportedOperationException arrowUnsupported() {
-        return new UnsupportedOperationException("The -> operator needs entity references, which aren't supported yet");
     }
 
     private enum Flow {
