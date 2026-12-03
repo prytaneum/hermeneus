@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -47,6 +48,10 @@ public final class PackStack implements AutoCloseable {
         return new PackStack(roots, layers);
     }
 
+    public List<Path> layers() {
+        return layers;
+    }
+
     public Optional<Path> find(String path, List<String> extensions) {
         return layers.reversed().stream()
             .flatMap(layer -> extensions.stream().map(extension -> resolve(layer, path + "." + extension)))
@@ -55,9 +60,9 @@ public final class PackStack implements AutoCloseable {
             .findFirst();
     }
 
-    public List<Path> files(String path) {
+    public List<LayerFiles> layeredFiles(String path) {
         return layers.stream()
-            .flatMap(layer -> filesIn(layer, path))
+            .map(layer -> new LayerFiles(layer, filesIn(layer, path).toList()))
             .toList();
     }
 
@@ -100,13 +105,19 @@ public final class PackStack implements AutoCloseable {
         try (Stream<Path> walk = Files.walk(start.get())) {
             return walk.filter(Files::isRegularFile)
                 .filter(file -> !isSubpackFile(layer, file))
-                .sorted()
+                .sorted(Comparator.comparing(file -> portableName(layer, file)))
                 .toList()
                 .stream();
         } catch (IOException | UncheckedIOException e) {
             Constants.LOG.warn("Failed to list {} in {}", path, layer, e);
             return Stream.empty();
         }
+    }
+
+    private static String portableName(Path layer, Path file) {
+        var names = new ArrayList<String>();
+        layer.normalize().relativize(file).forEach(name -> names.add(name.toString()));
+        return String.join("/", names);
     }
 
     private static Optional<Path> resolve(Path layer, String path) {
@@ -127,6 +138,9 @@ public final class PackStack implements AutoCloseable {
 
     private static boolean isSubpackFile(Path layer, Path file) {
         return layer.normalize().relativize(file.normalize()).startsWith(SUBPACKS);
+    }
+
+    public record LayerFiles(Path layer, List<Path> files) {
     }
 
     public record Selection(BedrockPack pack, @Nullable String subpack) {
