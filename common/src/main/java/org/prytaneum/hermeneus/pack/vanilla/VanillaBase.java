@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Map;
+import java.util.Optional;
 
 import com.google.common.hash.HashCode;
 import com.google.common.hash.Hashing;
@@ -20,14 +21,20 @@ public final class VanillaBase {
     private VanillaBase() {
     }
 
-    public static void install(Path gameDirectory, VanillaRelease release, Proxy proxy) {
-        Path folder = gameDirectory.resolve(Constants.MOD_ID).resolve("vanilla");
-        Path installed = folder.resolve(release.version());
+    public static Optional<Path> installed(Path gameDirectory, VanillaRelease release) {
+        return Optional.of(folder(gameDirectory).resolve(release.version())).filter(Files::isDirectory);
+    }
 
-        if (Files.isDirectory(installed)) {
-            Constants.LOG.info("Bedrock vanilla base {} is already installed at {}", release.version(), installed);
+    public static void install(Path gameDirectory, VanillaRelease release, Proxy proxy) {
+        Optional<Path> existing = installed(gameDirectory, release);
+
+        if (existing.isPresent()) {
+            Constants.LOG.info("Bedrock vanilla base {} is already installed at {}", release.version(), existing.get());
             return;
         }
+
+        Path folder = folder(gameDirectory);
+        Path target = folder.resolve(release.version());
 
         try {
             Path archive = download(folder, release, proxy);
@@ -35,11 +42,11 @@ public final class VanillaBase {
             Constants.LOG.info("Unpacking Bedrock vanilla base {}", release.version());
             int files = VanillaArchive.extract(archive, staging);
 
-            Files.move(staging, installed, StandardCopyOption.ATOMIC_MOVE);
+            Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE);
 
             Constants.LOG.info(
                 "Installed Bedrock vanilla base {} ({} files) at {}",
-                release.version(), files, installed
+                release.version(), files, target
             );
 
             Files.delete(archive);
@@ -51,6 +58,10 @@ public final class VanillaBase {
                 e
             );
         }
+    }
+
+    private static Path folder(Path gameDirectory) {
+        return gameDirectory.resolve(Constants.MOD_ID).resolve("vanilla");
     }
 
     private static Path download(Path folder, VanillaRelease release, Proxy proxy) throws IOException {
