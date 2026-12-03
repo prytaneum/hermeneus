@@ -6,7 +6,9 @@
   "mixins": [
     "MixinFolderRepositorySource"
   ],
-  "client": [],
+  "client": [
+    "client.MixinPackSelectionScreen"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1
