@@ -10,9 +10,10 @@ import java.util.Optional;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import org.jspecify.annotations.Nullable;
 import org.prytaneum.hermeneus.Constants;
+import org.prytaneum.hermeneus.json.Json;
+import org.prytaneum.hermeneus.json.JsonException;
 import org.prytaneum.hermeneus.pack.BedrockPack;
 
 final class ManifestParser {
@@ -24,7 +25,7 @@ final class ManifestParser {
     }
 
     static Optional<BedrockPack> parse(Path source, Path root, Path file) throws IOException {
-        var manifest = JsonParser.parseString(PackFiles.readText(file, MAX_MANIFEST_BYTES)).getAsJsonObject();
+        var manifest = JsonFiles.readObject(file, MAX_MANIFEST_BYTES);
 
         if (!isResourcePack(manifest)) {
             return Optional.empty();
@@ -36,7 +37,7 @@ final class ManifestParser {
         return Optional.of(new BedrockPack(
             source,
             lang.translate(header.get("name").getAsString()),
-            header.has("description") ? lang.translate(header.get("description").getAsString()) : "",
+            lang.translate(description(header)),
             header.get("uuid").getAsString(),
             version(header.get("version")),
             subpacks(manifest, lang),
@@ -44,6 +45,15 @@ final class ManifestParser {
             InventoryScanner.scan(root),
             icon(root)
         ));
+    }
+
+    private static String description(JsonObject header) {
+        try {
+            return Json.stringOr(header, "description", "");
+        } catch (JsonException e) {
+            Constants.LOG.warn("Ignoring pack description: {}", e.getMessage());
+            return "";
+        }
     }
 
     private static boolean isResourcePack(JsonObject manifest) {
