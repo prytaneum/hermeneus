@@ -7,6 +7,10 @@
     "MixinFolderRepositorySource"
   ],
   "client": [
+    "client.EntityRendererInvoker",
+    "client.MixinEntityRenderDispatcher",
+    "client.MixinEntityRenderer",
+    "client.MixinEntityRenderState",
     "client.MixinPackSelectionScreen"
   ],
   "server": [],

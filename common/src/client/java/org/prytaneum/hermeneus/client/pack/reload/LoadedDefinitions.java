@@ -4,20 +4,19 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.jspecify.annotations.Nullable;
-import org.prytaneum.hermeneus.registry.Definitions;
 
 public final class LoadedDefinitions {
 
-    private static final AtomicReference<@Nullable Definitions> CURRENT = new AtomicReference<>();
+    private static final AtomicReference<@Nullable ClientDefinitions> CURRENT = new AtomicReference<>();
 
     private LoadedDefinitions() {
     }
 
-    public static Optional<Definitions> get() {
+    public static Optional<ClientDefinitions> get() {
         return Optional.ofNullable(CURRENT.get());
     }
 
-    public static Optional<Definitions> swap(Definitions next) {
+    public static Optional<ClientDefinitions> swap(ClientDefinitions next) {
         return Optional.ofNullable(CURRENT.getAndSet(next));
     }
 }

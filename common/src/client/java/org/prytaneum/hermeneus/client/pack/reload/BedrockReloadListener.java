@@ -12,7 +12,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import org.jspecify.annotations.Nullable;
 import org.prytaneum.hermeneus.Constants;
-import org.prytaneum.hermeneus.molang.ExpressionCache;
 import org.prytaneum.hermeneus.pack.load.PackStack;
 import org.prytaneum.hermeneus.pack.repository.SelectedPackStack;
 import org.prytaneum.hermeneus.pack.vanilla.VanillaRelease;
@@ -22,7 +21,7 @@ public final class BedrockReloadListener implements PreparableReloadListener {
 
     public static final Identifier ID = Identifier.fromNamespaceAndPath(Constants.MOD_ID, "definitions");
 
-    private final AtomicReference<@Nullable Definitions> unpublished = new AtomicReference<>();
+    private final AtomicReference<@Nullable ClientDefinitions> unpublished = new AtomicReference<>();
 
     @Override
     public CompletableFuture<Void> reload(
@@ -42,12 +41,12 @@ public final class BedrockReloadListener implements PreparableReloadListener {
             .thenAcceptAsync(this::publish, applyExecutor);
     }
 
-    private Optional<Definitions> prepare(Path gameDirectory, List<String> selectedIds) {
+    private Optional<ClientDefinitions> prepare(Path gameDirectory, List<String> selectedIds) {
         long start = System.nanoTime();
 
         try {
             PackStack stack = SelectedPackStack.open(gameDirectory, VanillaRelease.pinned(), selectedIds);
-            var definitions = new Definitions(stack, new ExpressionCache());
+            var definitions = new ClientDefinitions(Definitions.load(stack));
             unpublished.set(definitions);
 
             Constants.LOG.info(
@@ -63,15 +62,15 @@ public final class BedrockReloadListener implements PreparableReloadListener {
         }
     }
 
-    private void publish(Optional<Definitions> prepared) {
+    private void publish(Optional<ClientDefinitions> prepared) {
         prepared.ifPresent(definitions -> {
             unpublished.set(null);
-            LoadedDefinitions.swap(definitions).ifPresent(Definitions::close);
+            LoadedDefinitions.swap(definitions).ifPresent(ClientDefinitions::close);
         });
     }
 
     private void closeUnpublished() {
-        Definitions leftover = unpublished.getAndSet(null);
+        ClientDefinitions leftover = unpublished.getAndSet(null);
 
         if (leftover != null) {
             leftover.close();
